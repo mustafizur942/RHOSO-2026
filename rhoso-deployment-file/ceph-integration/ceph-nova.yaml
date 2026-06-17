@@ -1,0 +1,17 @@
+apiVersion: dataplane.openstack.org/v1beta1
+kind: OpenStackDataPlaneService
+metadata:
+  name: nova-custom-ceph
+  namespace: openstack
+spec:
+  labels: dataplane-deployment-nova-custom-ceph
+  caCerts: combined-ca-bundle
+  edpmServiceType: nova
+  dataSources:
+   - configMapRef:
+       name: ceph-nova
+   - secretRef:
+       name: nova-cell1-compute-config
+   - secretRef:
+       name: nova-migration-ssh-key
+  playbook: osp.edpm.nova

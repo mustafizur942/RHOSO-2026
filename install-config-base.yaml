@@ -1,0 +1,284 @@
+apiVersion: v1
+baseDomain: home.lab
+metadata:
+  name: ocp4
+networking:
+  machineCIDR: 10.0.0.0/24
+  networkType: OVNKubernetes
+compute:
+- name: worker
+  replicas: 2
+controlPlane:
+  name: master
+  replicas: 3
+  platform:
+    baremetal: {}
+platform:
+  baremetal:
+    apiVIPs:
+      - 10.0.0.10
+    ingressVIPs:
+      - 10.0.0.12
+    provisioningNetworkCIDR: 172.22.0.0/24
+    bootstrapProvisioningIP: 172.22.0.6
+    clusterProvisioningIP: 172.22.0.10
+    # CHANGED: Moved range up to avoid conflict with static assignments below
+    provisioningDHCPRange: 172.22.0.50,172.22.0.99
+    bootstrapExternalStaticIP: 10.0.0.6
+    bootstrapExternalStaticGateway: 10.0.0.2
+    bootstrapExternalStaticDNS: 10.0.0.2
+    hosts:
+      - name: cp01
+        role: master
+        bmc:
+          address: ipmi://10.10.0.1:60079
+          username: secret
+          password: secret
+        bootMACAddress: 52:54:00:ef:7f:0b
+        rootDeviceHints:
+          deviceName: "/dev/vda"
+        networkConfig:
+          interfaces:
+          - name: enp1s0 # ADDED: Static provisioning IP to stop DHCP racing
+            type: ethernet
+            state: up
+            ipv4:
+              address:
+              - ip: 172.22.0.11
+                prefix-length: 24
+              enabled: true
+          - name: bond0
+            type: bond
+            state: up
+            link-aggregation:
+              mode: 'active-backup'
+              options:
+                miimon: '100'
+              port:
+              - enp2s0
+              - enp3s0
+            mtu: 1500
+          - name: vlan160
+            type: vlan
+            state: up
+            vlan:
+              id: 160
+              base-iface: bond0
+            ipv4:
+              address:
+              - ip: 10.0.0.60
+                prefix-length: 24
+              enabled: true
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: 10.0.0.2
+                next-hop-interface: vlan160
+          dns-resolver:
+            config:
+              server:
+                - 10.0.0.2
+      - name: cp02
+        role: master
+        bmc:
+          address: ipmi://10.10.0.1:60080
+          username: secret
+          password: secret
+        bootMACAddress: 52:54:00:07:d1:b5
+        rootDeviceHints:
+          deviceName: "/dev/vda"
+        networkConfig:
+          interfaces:
+          - name: enp1s0 # ADDED: Static provisioning IP to stop DHCP racing
+            type: ethernet
+            state: up
+            ipv4:
+              address:
+              - ip: 172.22.0.12
+                prefix-length: 24
+              enabled: true
+          - name: bond0
+            type: bond
+            state: up
+            link-aggregation:
+              mode: 'active-backup'
+              options:
+                miimon: '100'
+              port:
+              - enp2s0
+              - enp3s0
+            mtu: 1500
+          - name: vlan160
+            type: vlan
+            state: up
+            vlan:
+              id: 160
+              base-iface: bond0
+            ipv4:
+              address:
+              - ip: 10.0.0.61
+                prefix-length: 24
+              enabled: true
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: 10.0.0.2
+                next-hop-interface: vlan160
+          dns-resolver:
+            config:
+              server:
+                - 10.0.0.2
+      - name: cp03
+        role: master
+        bmc:
+          address: ipmi://10.10.0.1:60081
+          username: secret
+          password: secret
+        bootMACAddress: 52:54:00:35:f5:6b
+        rootDeviceHints:
+          deviceName: "/dev/vda"
+        networkConfig:
+          interfaces:
+          - name: enp1s0 # ADDED: Static provisioning IP to stop DHCP racing
+            type: ethernet
+            state: up
+            ipv4:
+              address:
+              - ip: 172.22.0.13
+                prefix-length: 24
+              enabled: true
+          - name: bond0
+            type: bond
+            state: up
+            link-aggregation:
+              mode: 'active-backup'
+              options:
+                miimon: '100'
+              port:
+              - enp2s0
+              - enp3s0
+            mtu: 1500
+          - name: vlan160
+            type: vlan
+            state: up
+            vlan:
+              id: 160
+              base-iface: bond0
+            ipv4:
+              address:
+              - ip: 10.0.0.62
+                prefix-length: 24
+              enabled: true
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: 10.0.0.2
+                next-hop-interface: vlan160
+          dns-resolver:
+            config:
+              server:
+                - 10.0.0.2
+      - name: comp01
+        role: worker
+        bmc:
+          address: ipmi://10.10.0.1:60078
+          username: secret
+          password: secret
+        bootMACAddress: 52:54:00:14:64:ff
+        rootDeviceHints:
+          deviceName: "/dev/vda"
+        hardwareProfile: unknown
+        networkConfig:
+          interfaces:
+          - name: enp1s0 # ADDED: Static provisioning IP
+            type: ethernet
+            state: up
+            ipv4:
+              address:
+              - ip: 172.22.0.14
+                prefix-length: 24
+              enabled: true
+          - name: bond0
+            type: bond
+            state: up
+            link-aggregation:
+              mode: 'active-backup'
+              options:
+                miimon: '100'
+              port:
+              - enp2s0
+              - enp3s0
+            mtu: 1500
+          - name: vlan160
+            type: vlan
+            state: up
+            vlan:
+              id: 160
+              base-iface: bond0
+            ipv4:
+              address:
+              - ip: 10.0.0.63
+                prefix-length: 24
+              enabled: true
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: 10.0.0.2
+                next-hop-interface: vlan160
+          dns-resolver:
+            config:
+              server:
+                - 10.0.0.2
+      - name: comp02
+        role: worker
+        bmc:
+          address: ipmi://10.10.0.1:60077
+          username: secret
+          password: secret
+        bootMACAddress: 52:54:00:10:a6:d9
+        rootDeviceHints:
+          deviceName: "/dev/vda"
+        hardwareProfile: unknown
+        networkConfig:
+          interfaces:
+          - name: enp1s0 # ADDED: Static provisioning IP
+            type: ethernet
+            state: up
+            ipv4:
+              address:
+              - ip: 172.22.0.15
+                prefix-length: 24
+              enabled: true
+          - name: bond0
+            type: bond
+            state: up
+            link-aggregation:
+              mode: 'active-backup'
+              options:
+                miimon: '100'
+              port:
+              - enp2s0
+              - enp3s0
+            mtu: 1500
+          - name: vlan160
+            type: vlan
+            state: up
+            vlan:
+              id: 160
+              base-iface: bond0
+            ipv4:
+              address:
+              - ip: 10.0.0.64
+                prefix-length: 24
+              enabled: true
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: 10.0.0.2
+                next-hop-interface: vlan160
+          dns-resolver:
+            config:
+              server:
+                - 10.0.0.2
+pullSecret: '{"auths":{"cloud.openshift.com":{"auth":"b3BlbnNoaWZ0LXJlbGVhc2UtZGV2K29jbV9hY2Nlc3NfZDg1MTdhYjM0ZjBmNGI0ZDg5YzVmYzRhZmZmZWY0MjI6NE4wSVdKQklURU82TlFCV0E5NDU2RFRSSDlPWjZLN1c4NlNNNDJUQUk3R04xMjdRNlBCMzRYQjE5RVczS1FFUg==","email":"mustafizur.r@hsenidmobile.com"},"quay.io":{"auth":"b3BlbnNoaWZ0LXJlbGVhc2UtZGV2K29jbV9hY2Nlc3NfZDg1MTdhYjM0ZjBmNGI0ZDg5YzVmYzRhZmZmZWY0MjI6NE4wSVdKQklURU82TlFCV0E5NDU2RFRSSDlPWjZLN1c4NlNNNDJUQUk3R04xMjdRNlBCMzRYQjE5RVczS1FFUg==","email":"mustafizur.r@hsenidmobile.com"},"registry.connect.redhat.com":{"auth":"fHVoYy1wb29sLTEyM2U1ODkyLTE3ZTUtNGYwMi05NDU0LWNhMzI1ZTA2YzY3ZDpleUpoYkdjaU9pSlNVelV4TWlKOS5leUp6ZFdJaU9pSXlOR014T1RNNU9UQmpPVFEwWW1FelltWXpOV0l4TkRZNU4ySTNNREpsWmlKOS53NHljeVMxd3l6WE15OHMycE5uY0duZUlESjlpSzM0X2JfUDFtOVcxbXJRUkdvWEE4V2pkblFUdlV1bkY1OUFzaEl4NzFmY245eFFjRGJ2NWxxZnFKWjB0OHJSd2tzcjEwd3ZUdUs0WkNyN19JRGUxcUJtS2IwRU9RY2szQ3dIUGlSSXZ6Y2JwNGpXdXMzdWFWSW9FdE5kenZOdFczWW03UERvRTdDbEZDT1Y3aWh4YWZwU3pDTHVGbENDQ2Z3TV9HYnpRaFppdVFpdVNlSHdNWDBDM19iVTI5OVNfNmF1VDZ5azhNOWtIZ0VLWlJrZFl0ZFIwRURUX1VMSGlNOXE4UlFSSHB1anUyNkRmMGVVVFB3YVdPcmRVV3gwTGxmMzNFMmRnaWJkMEpPSTloekw1ZnpkU01DS1lGRGxVMlh1Zm9FcDJUMTRBb3JMbnktZDlpZllCbmViYkoxSmxoZGxpSm9rdDA0OWI3R1EtVjZfZFFRdjJfMWZhX3Q2aG9QaDdudG03Qmt6cTFUaGNHenphRklZTlpoTm5MVEdfZ0NtOEtVMVBCQzR5V2lsdlN4R0kzb05XMnMweVYwZlJYeW1XV1JVaWdQamVMOXdZaGV5aWpjRzdseHpWcEd2eVdzQzBoT3NxYXFxNm85UkxnV1hQVU1WbllMVEt4SmU2UEtKUjFOOXhPWEdDczJ0UTlkY1RWa3RSMkFDQ1l6bjFQSTJCQklvQ0NRal9XcEtQS0plX3duUEZsRy0wVGR1bDFpLWhmMkFrWldkR2RUM05GcU1LeEFqdXluLXZTN2RoRW5VUEszZTZWNTJRMHFTWkR3NjBuY0FsbE5ERWpmTW5wY2hyNWxaRkhyRkxvUURQdVlyUUpJZ3hRcU1OaFNuSHZyYmdDVWRxSjVTb0Rwbw==","email":"mustafizur.r@hsenidmobile.com"},"registry.redhat.io":{"auth":"fHVoYy1wb29sLTEyM2U1ODkyLTE3ZTUtNGYwMi05NDU0LWNhMzI1ZTA2YzY3ZDpleUpoYkdjaU9pSlNVelV4TWlKOS5leUp6ZFdJaU9pSXlOR014T1RNNU9UQmpPVFEwWW1FelltWXpOV0l4TkRZNU4ySTNNREpsWmlKOS53NHljeVMxd3l6WE15OHMycE5uY0duZUlESjlpSzM0X2JfUDFtOVcxbXJRUkdvWEE4V2pkblFUdlV1bkY1OUFzaEl4NzFmY245eFFjRGJ2NWxxZnFKWjB0OHJSd2tzcjEwd3ZUdUs0WkNyN19JRGUxcUJtS2IwRU9RY2szQ3dIUGlSSXZ6Y2JwNGpXdXMzdWFWSW9FdE5kenZOdFczWW03UERvRTdDbEZDT1Y3aWh4YWZwU3pDTHVGbENDQ2Z3TV9HYnpRaFppdVFpdVNlSHdNWDBDM19iVTI5OVNfNmF1VDZ5azhNOWtIZ0VLWlJrZFl0ZFIwRURUX1VMSGlNOXE4UlFSSHB1anUyNkRmMGVVVFB3YVdPcmRVV3gwTGxmMzNFMmRnaWJkMEpPSTloekw1ZnpkU01DS1lGRGxVMlh1Zm9FcDJUMTRBb3JMbnktZDlpZllCbmViYkoxSmxoZGxpSm9rdDA0OWI3R1EtVjZfZFFRdjJfMWZhX3Q2aG9QaDdudG03Qmt6cTFUaGNHenphRklZTlpoTm5MVEdfZ0NtOEtVMVBCQzR5V2lsdlN4R0kzb05XMnMweVYwZlJYeW1XV1JVaWdQamVMOXdZaGV5aWpjRzdseHpWcEd2eVdzQzBoT3NxYXFxNm85UkxnV1hQVU1WbllMVEt4SmU2UEtKUjFOOXhPWEdDczJ0UTlkY1RWa3RSMkFDQ1l6bjFQSTJCQklvQ0NRal9XcEtQS0plX3duUEZsRy0wVGR1bDFpLWhmMkFrWldkR2RUM05GcU1LeEFqdXluLXZTN2RoRW5VUEszZTZWNTJRMHFTWkR3NjBuY0FsbE5ERWpmTW5wY2hyNWxaRkhyRkxvUURQdVlyUUpJZ3hRcU1OaFNuSHZyYmdDVWRxSjVTb0Rwbw==","email":"mustafizur.r@hsenidmobile.com"}}}'
+sshKey: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBRT6/DWFM9p1eYLNHrqvqIwZe/b8E86Kb1l7x9DIEr6 kni@provisioner'
